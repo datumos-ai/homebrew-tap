@@ -31,15 +31,11 @@ jobs:
         if: steps.cask.outputs.present
         run: brew tap datumos-ai/tap "$GITHUB_WORKSPACE"
 
-      - name: Style and audit
+      - name: Install, as the README says
         if: steps.cask.outputs.present
-        run: |
-          brew style datumos-ai/tap
-          brew audit --cask --online datumos-ai/tap/datum-desktop
-
-      - name: Install
-        if: steps.cask.outputs.present
-        run: brew install --cask datumos-ai/tap/datum-desktop
+        # The fully qualified name trusts this cask only (Homebrew's tap trust): no
+        # `brew trust` needed, which is what a person does.
+        run: brew install datumos-ai/tap/datum-desktop
 
       - name: Gatekeeper opens it
         if: steps.cask.outputs.present
@@ -56,6 +52,12 @@ jobs:
           datum-desktop --version
           version=$(sed -n 's/^  version "\(.*\)"/\1/p' Casks/datum-desktop.rb)
           datum-desktop --version | grep -F "$version"
+
+      - name: Style and audit
+        if: steps.cask.outputs.present
+        run: |
+          brew style datumos-ai/tap
+          brew audit --cask --online datumos-ai/tap/datum-desktop
 
       - name: Uninstall
         if: steps.cask.outputs.present
