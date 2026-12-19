@@ -1,0 +1,64 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+jobs:
+  datum-desktop:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Is there a cask
+        id: cask
+        run: |
+          if [ -f Casks/datum-desktop.rb ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "No cask yet: the first release writes it."; fi
+
+      - name: Tap this checkout
+        if: steps.cask.outputs.present
+        run: brew tap datumos-ai/tap "$GITHUB_WORKSPACE"
+
+      - name: Style and audit
+        if: steps.cask.outputs.present
+        run: |
+          brew style datumos-ai/tap
+          brew audit --cask --online datumos-ai/tap/datum-desktop
+
+      - name: Install
+        if: steps.cask.outputs.present
+        run: brew install --cask datumos-ai/tap/datum-desktop
+
+      - name: Gatekeeper opens it
+        if: steps.cask.outputs.present
+        run: |
+          # Homebrew quarantines the download, as a browser would.
+          xattr -p com.apple.quarantine /Applications/Datum.app || echo "no quarantine flag"
+          codesign --verify --deep --strict /Applications/Datum.app
+          spctl --assess --type execute -vv /Applications/Datum.app
+          xcrun stapler validate /Applications/Datum.app
+
+      - name: The command runs
+        if: steps.cask.outputs.present
+        run: |
+          datum-desktop --version
+          version=$(sed -n 's/^  version "\(.*\)"/\1/p' Casks/datum-desktop.rb)
+          datum-desktop --version | grep -F "$version"
+
+      - name: Uninstall
+        if: steps.cask.outputs.present
+        run: |
+          brew uninstall --zap --cask datum-desktop
+          [ ! -e /Applications/Datum.app ]
