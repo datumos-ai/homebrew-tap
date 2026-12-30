@@ -7,8 +7,8 @@
 # release (job "homebrew") fills in the version and the checksum of the macOS
 # build it published and pushes the cask here. docs/homebrew.md has the rest.
 cask "datum-desktop" do
-  version "0.1.28"
-  sha256 "6635e97ef424f742ce576dd3bdfacd9a12ee4e4063e1509879dea2d08aa540d5"
+  version "0.1.29"
+  sha256 "7b942b541e5bf41fadb51c24e2c39784bd23d8f7db90f48c71cdc902f278c145"
 
   url "https://releases.datumos.ai/app/#{version}/Datum-#{version}-macos-aarch64.tar.gz"
   name "Datum Desktop"
